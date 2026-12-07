@@ -247,3 +247,25 @@ test("los períodos rápidos calculan correctamente las fechas", () => {
   assert.deepEqual(getRange("previous"), {from:"2026-11-01",to:"2026-11-30"});
   assert.deepEqual(getRange("custom"), {from:"2026-10-15",to:"2026-12-07"});
 });
+
+
+test("la actualización conserva los registros existentes y completa campos nuevos sin borrarlos", () => {
+  const stored = JSON.stringify({
+    movements: [{ id: "mov-antiguo", type: "income", amount: 25000 }],
+    debts: [{ id: "deuda-antigua", total: 600000, remain: 500000 }],
+    recurring: [{ id: "recurrente-antiguo", name: "Pago mensual" }]
+  });
+  const ctx = vm.createContext({
+    localStorage: { getItem(key) { return key === "balance_personal_v1" ? stored : null; } }
+  });
+  run('const KEY="balance_personal_v1";', ctx);
+  run(sliceBetween("function blank()", "function save()"), ctx);
+  const loaded = vm.runInContext("load()", ctx);
+  assert.equal(loaded.movements[0].id, "mov-antiguo");
+  assert.equal(loaded.movements[0].amount, 25000);
+  assert.equal(loaded.debts[0].id, "deuda-antigua");
+  assert.equal(loaded.debts[0].remain, 500000);
+  assert.equal(loaded.recurring[0].id, "recurrente-antiguo");
+  assert.ok(Array.isArray(loaded.savingHistory));
+  assert.ok(Array.isArray(loaded.debtArchive));
+});
