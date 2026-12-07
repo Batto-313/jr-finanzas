@@ -29,6 +29,11 @@ function context(extra = {}) {
 
 function run(source, ctx) { vm.runInContext(source, ctx); }
 
+function loadDebtFunctions(ctx) {
+  run(sliceBetween("function debtNormalize", "\\nfunction renderDebts"), ctx);
+  run(sliceBetween("function currentAvailable", "\\nfunction renderSavings"), ctx);
+}
+
 test("la página de prueba conserva una clave de almacenamiento distinta a la aplicación real", () => {
   assert.match(html, /const KEY="jr_finanzas_prueba_aislada_v1"/);
   assert.doesNotMatch(html, /const KEY="balance_personal_v1"/);
@@ -36,7 +41,7 @@ test("la página de prueba conserva una clave de almacenamiento distinta a la ap
 
 test("los créditos antiguos se normalizan y mantienen el saldo correcto", () => {
   const ctx = context();
-  run(sliceBetween("function debtNormalize", "\nfunction renderDebts"), ctx);
+  loadDebtFunctions(ctx);
   const result = vm.runInContext('debtNormalize({total:600000,remain:500000})', ctx);
   assert.equal(result.capital, 600000);
   assert.equal(result.agreedTotal, 600000);
@@ -48,8 +53,7 @@ test("los créditos antiguos se normalizan y mantienen el saldo correcto", () =>
 test("un pago de crédito se registra como gasto y actualiza el saldo sin alterar el capital original", () => {
   const ctx = context();
   ctx.data.debts.push({id:"d1",name:"Crédito de prueba",capital:500000,agreedTotal:600000,paid:50000,remain:550000,payment:50000,payments:[]});
-  run(sliceBetween("function debtNormalize", "\nfunction renderDebts"), ctx);
-  run(sliceBetween("function currentAvailable", "\nfunction renderSavings"), ctx);
+  loadDebtFunctions(ctx);
   vm.runInContext('commitDebtPayment(0,50000,"installment")', ctx);
   assert.equal(ctx.data.debts[0].capital, 500000);
   assert.equal(ctx.data.debts[0].paid, 100000);
@@ -60,11 +64,24 @@ test("un pago de crédito se registra como gasto y actualiza el saldo sin altera
   assert.equal(ctx.data.movements[0].amount, 50000);
 });
 
+test("un prepago parcial reduce el saldo, queda identificado y se registra como gasto", () => {
+  const ctx = context();
+  ctx.data.debts.push({id:"d3",name:"Prepago parcial",capital:300000,agreedTotal:360000,paid:60000,remain:300000,payments:[]});
+  loadDebtFunctions(ctx);
+  vm.runInContext('commitDebtPayment(0,100000,"prepayment")', ctx);
+  assert.equal(ctx.data.debts[0].capital, 300000);
+  assert.equal(ctx.data.debts[0].paid, 160000);
+  assert.equal(ctx.data.debts[0].remain, 200000);
+  assert.equal(ctx.data.debts[0].payments[0].kind, "prepayment");
+  assert.equal(ctx.data.movements[0].type, "expense");
+  assert.equal(ctx.data.movements[0].amount, 100000);
+  assert.match(ctx.data.movements[0].desc, /Prepago/);
+});
+
 test("al completar un crédito se archiva y se conservan sus pagos", () => {
   const ctx = context();
   ctx.data.debts.push({id:"d2",name:"Última cuota",capital:100000,agreedTotal:120000,paid:70000,remain:50000,payments:[{date:"2026-11-01",amount:70000}]});
-  run(sliceBetween("function debtNormalize", "\nfunction renderDebts"), ctx);
-  run(sliceBetween("function currentAvailable", "\nfunction renderSavings"), ctx);
+  loadDebtFunctions(ctx);
   vm.runInContext('commitDebtPayment(0,50000,"installment")', ctx);
   assert.equal(ctx.data.debts.length, 0);
   assert.equal(ctx.data.debtArchive.length, 1);
@@ -72,11 +89,26 @@ test("al completar un crédito se archiva y se conservan sus pagos", () => {
   assert.equal(ctx.data.movements.length, 1);
 });
 
+test("un prepago que liquida el crédito lo archiva conservando el historial completo", () => {
+  const ctx = context();
+  ctx.data.debts.push({id:"d4",name:"Liquidación anticipada",capital:200000,agreedTotal:240000,paid:40000,remain:200000,payments:[{date:"2026-11-07",amount:40000,kind:"installment"}]});
+  loadDebtFunctions(ctx);
+  vm.runInContext('commitDebtPayment(0,200000,"prepayment")', ctx);
+  assert.equal(ctx.data.debts.length, 0);
+  assert.equal(ctx.data.debtArchive.length, 1);
+  assert.equal(ctx.data.debtArchive[0].remain, 0);
+  assert.equal(ctx.data.debtArchive[0].paid, 240000);
+  assert.equal(ctx.data.debtArchive[0].payments.length, 2);
+  assert.equal(ctx.data.debtArchive[0].payments[1].kind, "prepayment");
+  assert.equal(ctx.data.movements[0].amount, 200000);
+  assert.equal(ctx.data.movements[0].type, "expense");
+});
+
 test("un pago recurrente crea un movimiento, avanza el vencimiento y evita duplicados", () => {
   const ctx = context();
   ctx.data.recurring.push({id:"r1",name:"Internet",type:"expense",amount:12000,cat:"Servicios básicos",freq:"Mensual",date:"2026-12-07",payments:[]});
-  run(sliceBetween("function recurringAdvance", "\nfunction renderRecurring"), ctx);
-  run(sliceBetween("let pendingRecurringAdvance=null;function applyRecurring", "\nlet pendingRecurringDelete"), ctx);
+  run(sliceBetween("function recurringAdvance", "\\nfunction renderRecurring"), ctx);
+  run(sliceBetween("let pendingRecurringAdvance=null;function applyRecurring", "\\nlet pendingRecurringDelete"), ctx);
   vm.runInContext("commitRecurringPayment(0)", ctx);
   assert.equal(ctx.data.movements.length, 1);
   assert.equal(ctx.data.movements[0].amount, 12000);
@@ -90,8 +122,8 @@ test("un pago recurrente crea un movimiento, avanza el vencimiento y evita dupli
 test("los aportes y retiros actualizan el fondo sin crear ingresos o gastos ficticios", () => {
   const ctx = context();
   ctx.data.savings.push({name:"Emergencia",current:1000});
-  run(sliceBetween("function addSaving", "\nfunction withdrawSaving"), ctx);
-  run(sliceBetween("function withdrawSaving", "\nfunction recurringAdvance"), ctx);
+  run(sliceBetween("function addSaving", "\\nfunction withdrawSaving"), ctx);
+  run(sliceBetween("function withdrawSaving", "\\nfunction recurringAdvance"), ctx);
   vm.runInContext("addSaving(0)", ctx);
   assert.equal(ctx.data.savings[0].current, 1500);
   vm.runInContext("withdrawSaving(0)", ctx);
@@ -106,7 +138,7 @@ test("un retiro superior al saldo del fondo se rechaza", () => {
   const ctx = context();
   ctx.data.savings.push({name:"Emergencia",current:1000});
   ctx.amountToRequest = 1500;
-  run(sliceBetween("function withdrawSaving", "\nfunction recurringAdvance"), ctx);
+  run(sliceBetween("function withdrawSaving", "\\nfunction recurringAdvance"), ctx);
   vm.runInContext("withdrawSaving(0)", ctx);
   assert.equal(ctx.data.savings[0].current, 1000);
   assert.equal(ctx.data.savingHistory.length, 0);
