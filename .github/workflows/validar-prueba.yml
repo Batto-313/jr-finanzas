@@ -1,0 +1,43 @@
+name: Validar página de prueba JR Finanzas
+on:
+  push:
+    branches: [main]
+    paths:
+      - "prueba/**"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - ".github/workflows/validar-prueba.yml"
+  workflow_dispatch:
+jobs:
+  validar-prueba:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Revisar sintaxis JavaScript de la página de prueba
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const cp = require('child_process');
+          const html = fs.readFileSync('prueba/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+          if (!scripts.length) throw new Error('No se encontraron bloques script en prueba/index.html');
+          scripts.forEach((match, i) => {
+            const file = `/tmp/jr-finanzas-prueba-${i}.js`;
+            fs.writeFileSync(file, match[1]);
+            cp.execFileSync('node', ['--check', file], {stdio:'inherit'});
+          });
+          if (!html.includes('jr_finanzas_prueba_aislada_v1')) throw new Error('La prueba debe conservar su almacenamiento aislado');
+          if (html.includes('const KEY="balance_personal_v1"')) throw new Error('La prueba no debe utilizar la clave de datos reales');
+          for (const feature of ['function applyDebtPayment','function commitRecurringPayment','function confirmRecurringDelete','function renderAnnualReport','function printReport']) {
+            if (!html.includes(feature)) throw new Error('Falta una función esperada: ' + feature);
+          }
+          console.log(`Sintaxis correcta: ${scripts.length} bloque(s); almacenamiento de prueba aislado; funciones principales presentes.`);
+          NODE
+      - name: Validar service worker, manifiesto e iconos
+        run: |
+          node --check sw.js
+          node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8'))"
+          test -f icon-192.png && test -f icon-512.png
