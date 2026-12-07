@@ -1,0 +1,30 @@
+name: Validar JR Finanzas
+on:
+  push:
+    branches:
+      - desarrollo-mejoras
+  workflow_dispatch:
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Revisar sintaxis JavaScript del HTML
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+          if (!scripts.length) throw new Error('No se encontraron bloques script');
+          scripts.forEach((match, i) => {
+            const file = `/tmp/jr-finanzas-${i}.js`;
+            fs.writeFileSync(file, match[1]);
+            require('child_process').execFileSync('node', ['--check', file], {stdio:'inherit'});
+          });
+          console.log(`Sintaxis correcta: ${scripts.length} bloque(s) JavaScript`);
+          NODE
+      - name: Verificar clave de almacenamiento
+        run: grep -q 'balance_personal_v1' index.html
