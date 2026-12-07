@@ -43,7 +43,7 @@ jobs:
           const fs = require('fs');
           const cp = require('child_process');
           const html = fs.readFileSync('index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+          const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)];
           if (!scripts.length) throw new Error('No se encontraron scripts');
           scripts.forEach((match, i) => {
             const file = `/tmp/jr-finanzas-${i}.js`;
