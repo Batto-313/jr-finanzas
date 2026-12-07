@@ -1,0 +1,9 @@
+{
+  "appId": "cl.jrfinanzas.prueba",
+  "appName": "JR Finanzas Prueba",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  }
+}
