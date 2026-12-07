@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#101827">
+<link rel="manifest" href="manifest.webmanifest">
 
 <title>JR Finanzas</title>
 <style>
@@ -231,10 +232,10 @@ $("exportBtn").onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{typ
 $("importFile").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let obj=JSON.parse(await f.text());if(!obj||!Array.isArray(obj.movements))throw Error();if(confirm("Esto reemplazará los datos actuales. ¿Continuar?")){data={...blank(),...obj};save();toast("Respaldo restaurado")}}catch(err){alert("El archivo no parece ser un respaldo válido de Balance.")}e.target.value=""};
 $("clearBtn").onclick=()=>{if(confirm("¿Seguro que deseas borrar permanentemente todos los datos guardados en este navegador?")){data=blank();save();toast("Datos borrados")}};
 // Preferencias visuales: se conservan en este navegador.
-const prefs=JSON.parse(localStorage.getItem("jr_finanzas_prueba_visual_prefs")||"{}");
+const prefs=JSON.parse(localStorage.getItem("balance_visual_prefs")||"{}");
 function effectiveLayout(){return prefs.layout==="desktop"?"desktop":"mobile"}function applyPrefs(){let mode=effectiveLayout();document.body.classList.toggle("dark",prefs.theme==="dark");document.body.classList.toggle("force-mobile",mode==="mobile");document.body.classList.toggle("force-desktop",mode==="desktop");$("themeBtn").textContent=prefs.theme==="dark"?"☀ Claro":"☾ Oscuro";$("layoutPick").value=prefs.layout||"auto"}
-$("themeBtn").onclick=()=>{prefs.theme=prefs.theme==="dark"?"light":"dark";localStorage.setItem("jr_finanzas_prueba_visual_prefs",JSON.stringify(prefs));applyPrefs()};
-$("layoutPick").onchange=()=>{prefs.layout=$("layoutPick").value;localStorage.setItem("jr_finanzas_prueba_visual_prefs",JSON.stringify(prefs));applyPrefs()};
+$("themeBtn").onclick=()=>{prefs.theme=prefs.theme==="dark"?"light":"dark";localStorage.setItem("balance_visual_prefs",JSON.stringify(prefs));applyPrefs()};
+$("layoutPick").onchange=()=>{prefs.layout=$("layoutPick").value;localStorage.setItem("balance_visual_prefs",JSON.stringify(prefs));applyPrefs()};
 window.addEventListener("resize",applyPrefs);window.addEventListener("orientationchange",applyPrefs);
 applyPrefs();
 setupMovementFilters();
