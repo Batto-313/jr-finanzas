@@ -1,8 +1,7 @@
 name: Validar JR Finanzas
 on:
   push:
-    branches:
-      - desarrollo-mejoras
+    branches: [desarrollo-mejoras]
   workflow_dispatch:
 jobs:
   validar:
@@ -16,13 +15,14 @@ jobs:
         run: |
           node <<'NODE'
           const fs = require('fs');
+          const cp = require('child_process');
           const html = fs.readFileSync('index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)];
+          const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)];
           if (!scripts.length) throw new Error('No se encontraron bloques script');
           scripts.forEach((match, i) => {
             const file = `/tmp/jr-finanzas-${i}.js`;
             fs.writeFileSync(file, match[1]);
-            require('child_process').execFileSync('node', ['--check', file], {stdio:'inherit'});
+            cp.execFileSync('node', ['--check', file], {stdio:'inherit'});
           });
           console.log(`Sintaxis correcta: ${scripts.length} bloque(s) JavaScript`);
           NODE
