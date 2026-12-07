@@ -1,0 +1,79 @@
+name: Construir APK JR Finanzas
+
+on:
+  push:
+    branches:
+      - apk-definitiva
+    paths:
+      - 'index.html'
+      - 'package.json'
+      - 'capacitor.config.json'
+      - 'tests/**'
+      - '.github/workflows/crear-apk-definitiva.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validar-y-construir:
+    name: Validar y construir APK instalable
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Instalar dependencias
+        run: npm install
+
+      - name: Validar sintaxis y lógica financiera
+        run: |
+          node --test tests/produccion.test.cjs
+          node <<'NODE'
+          const fs = require('fs');
+          const cp = require('child_process');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+          if (!scripts.length) throw new Error('No se encontraron scripts');
+          scripts.forEach((match, i) => {
+            const file = `/tmp/jr-finanzas-${i}.js`;
+            fs.writeFileSync(file, match[1]);
+            cp.execFileSync('node', ['--check', file], {stdio:'inherit'});
+          });
+          if (!html.includes('const KEY="balance_personal_v1"')) throw new Error('Clave de almacenamiento incorrecta');
+          if (html.includes('MODO DE PRUEBA')) throw new Error('La APK no debe mostrar el aviso de prueba');
+          console.log(`Sintaxis correcta: ${scripts.length} bloque(s).`);
+          NODE
+
+      - name: Preparar archivos de la aplicación
+        run: npm run android:prepare
+
+      - name: Crear proyecto Android
+        run: npx cap add android
+
+      - name: Sincronizar aplicación
+        run: npx cap sync android
+
+      - name: Construir APK instalable
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Publicar APK como artefacto descargable
+        uses: actions/upload-artifact@v4
+        with:
+          name: JR-Finanzas-APK-Definitiva
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
