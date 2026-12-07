@@ -81,6 +81,7 @@ test("un pago recurrente crea un movimiento, avanza el vencimiento y evita dupli
   assert.equal(ctx.data.movements.length, 1);
   assert.equal(ctx.data.movements[0].amount, 12000);
   assert.equal(ctx.data.recurring[0].date, "2027-01-07");
+  ctx.data.recurring[0].date = "2026-12-07";
   vm.runInContext("commitRecurringPayment(0)", ctx);
   assert.equal(ctx.data.movements.length, 1);
   assert.equal(ctx.data.recurring[0].payments.length, 1);
