@@ -144,3 +144,33 @@ test("un retiro superior al saldo del fondo se rechaza", () => {
   assert.equal(ctx.data.savingHistory.length, 0);
   assert.match(ctx.lastToast, /Monto no válido/);
 });
+
+test("un pago superior al saldo pendiente se rechaza sin modificar el crédito", () => {
+  const ctx = context();
+  ctx.data.debts.push({id:"d5",name:"Límite de pago",capital:100000,agreedTotal:120000,paid:70000,remain:50000,payments:[]});
+  loadDebtFunctions(ctx);
+  vm.runInContext('applyDebtPayment(0,60000,"prepayment")', ctx);
+  assert.equal(ctx.data.debts[0].paid, 70000);
+  assert.equal(ctx.data.debts[0].remain, 50000);
+  assert.equal(ctx.data.debts[0].payments.length, 0);
+  assert.equal(ctx.data.movements.length, 0);
+  assert.match(ctx.lastToast, /supera el saldo pendiente/);
+});
+
+test("si no hay dinero disponible suficiente, solicita confirmación antes de registrar el pago", () => {
+  const elements = {
+    negativeBalanceAmount: {textContent:""},
+    negativeBalanceModal: {classList:{add(){elements.open=true;},remove(){elements.open=false;}}}
+  };
+  const ctx = context({$: id => elements[id], open:false});
+  ctx.data.movements.push({type:"income",amount:1000},{type:"expense",amount:900});
+  ctx.data.debts.push({id:"d6",name:"Pago con saldo insuficiente",capital:100000,agreedTotal:120000,paid:0,remain:120000,payments:[]});
+  loadDebtFunctions(ctx);
+  vm.runInContext('applyDebtPayment(0,200,"installment")', ctx);
+  assert.equal(ctx.data.debts[0].paid, 0);
+  assert.equal(ctx.data.movements.length, 2);
+  assert.equal(elements.negativeBalanceAmount.textContent, "$100");
+  assert.equal(elements.open, true);
+  assert.equal(typeof ctx.pendingDebtPayment, "function");
+});
+
