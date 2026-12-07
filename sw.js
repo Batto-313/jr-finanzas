@@ -1,5 +1,4 @@
-
-const CACHE = "jr-finanzas-v2";
+const CACHE = "jr-finanzas-v3";
 
 const FILES = [
   "./",
@@ -30,6 +29,24 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
 
+  // Para la página principal, prioriza la versión publicada más reciente.
+  // Si no hay conexión, utiliza la copia guardada en caché.
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      fetch(event.request)
+        .then(response => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then(cache => cache.put("./", copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match("./"))
+    );
+    return;
+  }
+
+  // Los recursos estáticos pueden servirse desde caché.
   event.respondWith(
     caches.match(event.request).then(cached => {
       if (cached) return cached;
@@ -37,9 +54,7 @@ self.addEventListener("fetch", event => {
       return fetch(event.request).then(response => {
         if (response.ok) {
           const copy = response.clone();
-          caches.open(CACHE).then(cache =>
-            cache.put(event.request, copy)
-          );
+          caches.open(CACHE).then(cache => cache.put(event.request, copy));
         }
         return response;
       });
