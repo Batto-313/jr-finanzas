@@ -102,3 +102,16 @@ test("la edición de un ingreso con ahorro asociado está protegida", () => {
   assert.match(html, /function editMove\(id\)\{let m=data\.movements\.find\(x=>x\.id===id\);if\(m\?\.savedAmount>0\)return toast\(/);
   assert.match(html, /balance_personal_v1/);
 });
+
+
+test("el crédito muestra un control desplegable de historial con fecha y monto", () => {
+  const start = html.indexOf("function renderDebts()");
+  const end = html.indexOf('$("debtForm").onsubmit', start);
+  assert.ok(start >= 0 && end > start, "Debe existir la función que dibuja los créditos");
+  const renderer = html.slice(start, end);
+  assert.match(renderer, /<details class="saving-history">/);
+  assert.match(renderer, /<summary>Ver historial de pagos \(' \+ history\.length \+ '\)<\/summary>/);
+  assert.match(renderer, /p\.date\|\|"Fecha no registrada"/);
+  assert.match(renderer, /money\(p\.amount\)/);
+  assert.match(renderer, /Todavía no hay pagos registrados/);
+});
