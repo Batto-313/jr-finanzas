@@ -28,3 +28,5 @@ jobs:
           NODE
       - name: Verificar clave de almacenamiento
         run: grep -q 'balance_personal_v1' index.html
+      - name: Ejecutar pruebas de lógica financiera
+        run: node --test tests/logic.test.cjs
