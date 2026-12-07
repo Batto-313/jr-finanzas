@@ -217,3 +217,33 @@ test("la pantalla de movimientos incluye búsqueda y los siete filtros solicitad
   assert.match(html, /data\.savingHistory\|\|\[\]/);
   assert.match(html, /setupMovementFilters\(\);/);
 });
+
+
+test("el filtro de movimientos ofrece períodos rápidos y rango personalizado", () => {
+  assert.match(html, /id="movementPeriod"/);
+  for (const value of ["all","month","previous","3","6","12","custom"]) {
+    assert.match(html, new RegExp('<option value="'+value+'"'));
+  }
+  assert.match(html, /id="movementFrom"/);
+  assert.match(html, /id="movementTo"/);
+});
+
+test("los períodos rápidos calculan correctamente las fechas", () => {
+  const start = html.indexOf("function movementDateRange()");
+  const end = html.indexOf("function movementRows", start);
+  assert.ok(start >= 0 && end > start);
+  const ctx = vm.createContext({
+    dateNow: () => "2026-12-07",
+    $: id => ({
+      movementPeriod: {value:"3"},
+      movementFrom: {value:"2026-10-15"},
+      movementTo: {value:"2026-12-07"}
+    })[id]
+  });
+  vm.runInContext(html.slice(start,end),ctx);
+  assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext("movementDateRange()",ctx))), {from:"2026-10-01",to:"2026-12-07"});
+  vm.runInContext('$("movementPeriod").value="previous"',ctx);
+  assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext("movementDateRange()",ctx))), {from:"2026-11-01",to:"2026-11-30"});
+  vm.runInContext('$("movementPeriod").value="custom"',ctx);
+  assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext("movementDateRange()",ctx))), {from:"2026-10-15",to:"2026-12-07"});
+});
