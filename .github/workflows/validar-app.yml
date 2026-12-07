@@ -30,3 +30,8 @@ jobs:
         run: grep -q 'balance_personal_v1' index.html
       - name: Ejecutar pruebas de lógica financiera
         run: node --test tests/logic.test.cjs
+      - name: Validar service worker y manifiesto
+        run: |
+          node --check sw.js
+          node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8'))"
+          test -f icon-192.png && test -f icon-512.png
