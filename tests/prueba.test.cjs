@@ -30,8 +30,8 @@ function context(extra = {}) {
 function run(source, ctx) { vm.runInContext(source, ctx); }
 
 function loadDebtFunctions(ctx) {
-  run(sliceBetween("function debtNormalize", "\\nfunction renderDebts"), ctx);
-  run(sliceBetween("function currentAvailable", "\\nfunction renderSavings"), ctx);
+  run(sliceBetween("function debtNormalize", "function renderDebts"), ctx);
+  run(sliceBetween("function currentAvailable", "function renderSavings"), ctx);
 }
 
 test("la página de prueba conserva una clave de almacenamiento distinta a la aplicación real", () => {
@@ -107,8 +107,8 @@ test("un prepago que liquida el crédito lo archiva conservando el historial com
 test("un pago recurrente crea un movimiento, avanza el vencimiento y evita duplicados", () => {
   const ctx = context();
   ctx.data.recurring.push({id:"r1",name:"Internet",type:"expense",amount:12000,cat:"Servicios básicos",freq:"Mensual",date:"2026-12-07",payments:[]});
-  run(sliceBetween("function recurringAdvance", "\\nfunction renderRecurring"), ctx);
-  run(sliceBetween("let pendingRecurringAdvance=null;function applyRecurring", "\\nlet pendingRecurringDelete"), ctx);
+  run(sliceBetween("function recurringAdvance", "function renderRecurring"), ctx);
+  run(sliceBetween("let pendingRecurringAdvance=null;function applyRecurring", "let pendingRecurringDelete"), ctx);
   vm.runInContext("commitRecurringPayment(0)", ctx);
   assert.equal(ctx.data.movements.length, 1);
   assert.equal(ctx.data.movements[0].amount, 12000);
@@ -122,8 +122,8 @@ test("un pago recurrente crea un movimiento, avanza el vencimiento y evita dupli
 test("los aportes y retiros actualizan el fondo sin crear ingresos o gastos ficticios", () => {
   const ctx = context();
   ctx.data.savings.push({name:"Emergencia",current:1000});
-  run(sliceBetween("function addSaving", "\\nfunction withdrawSaving"), ctx);
-  run(sliceBetween("function withdrawSaving", "\\nfunction recurringAdvance"), ctx);
+  run(sliceBetween("function addSaving", "function withdrawSaving"), ctx);
+  run(sliceBetween("function withdrawSaving", "function recurringAdvance"), ctx);
   vm.runInContext("addSaving(0)", ctx);
   assert.equal(ctx.data.savings[0].current, 1500);
   vm.runInContext("withdrawSaving(0)", ctx);
@@ -138,7 +138,7 @@ test("un retiro superior al saldo del fondo se rechaza", () => {
   const ctx = context();
   ctx.data.savings.push({name:"Emergencia",current:1000});
   ctx.amountToRequest = 1500;
-  run(sliceBetween("function withdrawSaving", "\\nfunction recurringAdvance"), ctx);
+  run(sliceBetween("function withdrawSaving", "function recurringAdvance"), ctx);
   vm.runInContext("withdrawSaving(0)", ctx);
   assert.equal(ctx.data.savings[0].current, 1000);
   assert.equal(ctx.data.savingHistory.length, 0);
