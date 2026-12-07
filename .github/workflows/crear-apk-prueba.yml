@@ -1,4 +1,4 @@
-name: Crear APK de prueba
+name: Crear APK de prueba Android
 
 on:
   workflow_dispatch:
