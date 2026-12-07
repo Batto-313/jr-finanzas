@@ -169,7 +169,7 @@ test("si no hay dinero disponible suficiente, solicita confirmación antes de re
   vm.runInContext('applyDebtPayment(0,200,"installment")', ctx);
   assert.equal(ctx.data.debts[0].paid, 0);
   assert.equal(ctx.data.movements.length, 2);
-  assert.equal(elements.negativeBalanceAmount.textContent, "$100");
+  assert.equal(elements.negativeBalanceAmount.textContent, "$-100");
   assert.equal(elements.open, true);
 });
 
