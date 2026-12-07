@@ -1,0 +1,9 @@
+{
+  "appId": "cl.jrfinanzas",
+  "appName": "JR Finanzas",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  }
+}
