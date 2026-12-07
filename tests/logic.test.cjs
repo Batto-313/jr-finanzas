@@ -19,6 +19,7 @@ function context(extra = {}) {
     recurringAdvance: (date) => date,
     crypto: { randomUUID: (() => { let n = 0; return () => "test-id-" + (++n); })() },
     prompt: () => "500",
+    requestAmount(title, defaultValue, callback) { callback(Number(defaultValue) || 500); },
     save() {},
     toast(message) { this.lastToast = message; },
     ...extra
