@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "prueba/**"
+      - "tests/**"
       - "manifest.webmanifest"
       - "sw.js"
       - ".github/workflows/validar-prueba.yml"
@@ -31,11 +32,10 @@ jobs:
           });
           if (!html.includes('jr_finanzas_prueba_aislada_v1')) throw new Error('La prueba debe conservar su almacenamiento aislado');
           if (html.includes('const KEY="balance_personal_v1"')) throw new Error('La prueba no debe utilizar la clave de datos reales');
-          for (const feature of ['function applyDebtPayment','function commitRecurringPayment','function confirmRecurringDelete','function renderAnnualReport','function printReport']) {
-            if (!html.includes(feature)) throw new Error('Falta una función esperada: ' + feature);
-          }
-          console.log(`Sintaxis correcta: ${scripts.length} bloque(s); almacenamiento de prueba aislado; funciones principales presentes.`);
+          console.log(`Sintaxis correcta: ${scripts.length} bloque(s); almacenamiento de prueba aislado.`);
           NODE
+      - name: Ejecutar pruebas de lógica financiera
+        run: node --test tests/prueba.test.cjs
       - name: Validar service worker, manifiesto e iconos
         run: |
           node --check sw.js
