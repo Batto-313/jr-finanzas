@@ -188,3 +188,32 @@ test("el pago final queda identificado como liquidación total y genera un solo 
   assert.equal(ctx.data.movements[0].amount, 100000);
   assert.match(ctx.data.movements[0].desc, /Liquidación total/);
 });
+
+
+test("los movimientos se clasifican en ingresos, gastos, deudas, recurrentes, compras y ahorros", () => {
+  const start = html.indexOf("function movementGroup");
+  const end = html.indexOf("function movementRows", start);
+  assert.ok(start >= 0 && end > start);
+  const ctx = vm.createContext({});
+  vm.runInContext(html.slice(start, end), ctx);
+  const cases = [
+    [{type:"income",cat:"Ventas"},"income"],
+    [{type:"expense",cat:"Alimentación"},"expense"],
+    [{type:"expense",cat:"Deudas / cuotas",debtId:"d1"},"debts"],
+    [{type:"expense",cat:"Servicios básicos",recurringId:"r1"},"recurring"],
+    [{type:"expense",cat:"Compras personales"},"purchases"],
+    [{_saving:true,type:"saving",cat:"Ahorros"},"savings"]
+  ];
+  for (const [movement, expected] of cases) {
+    assert.equal(vm.runInContext("movementGroup("+JSON.stringify(movement)+")", ctx), expected);
+  }
+});
+
+test("la pantalla de movimientos incluye búsqueda y los siete filtros solicitados", () => {
+  assert.match(html, /id="movementSearch"/);
+  for (const filter of ["all","income","expense","debts","savings","recurring","purchases"]) {
+    assert.match(html, new RegExp('data-mfilter="'+filter+'"'));
+  }
+  assert.match(html, /data\.savingHistory\|\|\[\]/);
+  assert.match(html, /setupMovementFilters\(\);/);
+});
