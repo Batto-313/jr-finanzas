@@ -232,18 +232,16 @@ test("los períodos rápidos calculan correctamente las fechas", () => {
   const start = html.indexOf("function movementDateRange()");
   const end = html.indexOf("function movementRows", start);
   assert.ok(start >= 0 && end > start);
-  const ctx = vm.createContext({
-    dateNow: () => "2026-12-07",
-    $: id => ({
-      movementPeriod: {value:"3"},
-      movementFrom: {value:"2026-10-15"},
-      movementTo: {value:"2026-12-07"}
-    })[id]
-  });
+  const elements = {
+    movementPeriod: {value:"3"},
+    movementFrom: {value:"2026-10-15"},
+    movementTo: {value:"2026-12-07"}
+  };
+  const ctx = vm.createContext({dateNow: () => "2026-12-07", $: id => elements[id]});
   vm.runInContext(html.slice(start,end),ctx);
   assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext("movementDateRange()",ctx))), {from:"2026-10-01",to:"2026-12-07"});
-  vm.runInContext('$("movementPeriod").value="previous"',ctx);
+  elements.movementPeriod.value="previous";
   assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext("movementDateRange()",ctx))), {from:"2026-11-01",to:"2026-11-30"});
-  vm.runInContext('$("movementPeriod").value="custom"',ctx);
+  elements.movementPeriod.value="custom";
   assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext("movementDateRange()",ctx))), {from:"2026-10-15",to:"2026-12-07"});
 });
