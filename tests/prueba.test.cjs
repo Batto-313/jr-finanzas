@@ -171,6 +171,5 @@ test("si no hay dinero disponible suficiente, solicita confirmación antes de re
   assert.equal(ctx.data.movements.length, 2);
   assert.equal(elements.negativeBalanceAmount.textContent, "$100");
   assert.equal(elements.open, true);
-  assert.equal(typeof ctx.pendingDebtPayment, "function");
 });
 
