@@ -1,6 +1,6 @@
 {
   "name": "jr-finanzas-apk-prueba",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "APK aislada de prueba de JR Finanzas",
   "scripts": {
