@@ -1,7 +1,7 @@
-name: Validar página de prueba JR Finanzas
+name: Validar JR Finanzas: prueba y versión principal
 on:
   push:
-    branches: [main]
+    branches: [main, preparacion-version-definitiva]
     paths:
       - "index.html"
       - "tests/produccion.test.cjs"
@@ -35,7 +35,7 @@ jobs:
           if (!html.includes('jr_finanzas_prueba_aislada_v1')) throw new Error('La prueba debe conservar su almacenamiento aislado');
           if (html.includes('const KEY="balance_personal_v1"')) throw new Error('La prueba no debe utilizar la clave de datos reales');
           const production = fs.readFileSync('index.html', 'utf8');
-          const prodScripts = [...production.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+          const prodScripts = [...production.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)];
           if (!prodScripts.length) throw new Error('No se encontraron scripts en index.html');
           prodScripts.forEach((match, i) => { const file = `/tmp/jr-finanzas-prod-${i}.js`; fs.writeFileSync(file, match[1]); cp.execFileSync('node', ['--check', file], {stdio:'inherit'}); });
           if (!production.includes('const KEY=\"balance_personal_v1\"')) throw new Error('La aplicación principal debe conservar su clave real');
