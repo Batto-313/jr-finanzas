@@ -99,7 +99,9 @@ test("un prepago que liquida el crédito lo archiva conservando el historial com
   assert.equal(ctx.data.debtArchive[0].remain, 0);
   assert.equal(ctx.data.debtArchive[0].paid, 240000);
   assert.equal(ctx.data.debtArchive[0].payments.length, 2);
-  assert.equal(ctx.data.debtArchive[0].payments[1].kind, "prepayment");
+  assert.equal(ctx.data.debtArchive[0].payments[1].kind, "settlement");
+  assert.match(ctx.data.movements[0].desc, /Liquidación total/);
+  assert.equal(ctx.data.movements.filter(m => m.debtId === "d4").length, 1);
   assert.equal(ctx.data.movements[0].amount, 200000);
   assert.equal(ctx.data.movements[0].type, "expense");
 });
@@ -173,3 +175,16 @@ test("si no hay dinero disponible suficiente, solicita confirmación antes de re
   assert.equal(elements.open, true);
 });
 
+
+
+test("el pago final queda identificado como liquidación total y genera un solo gasto", () => {
+  const ctx = context();
+  ctx.data.debts.push({id:"d7",name:"Cierre de prueba",capital:100000,agreedTotal:120000,paid:20000,remain:100000,payments:[{date:"2026-11-07",amount:20000,kind:"installment"}]});
+  loadDebtFunctions(ctx);
+  vm.runInContext('commitDebtPayment(0,100000,"prepayment")', ctx);
+  assert.equal(ctx.data.debtArchive.length, 1);
+  assert.equal(ctx.data.debtArchive[0].payments.at(-1).kind, "settlement");
+  assert.equal(ctx.data.movements.length, 1);
+  assert.equal(ctx.data.movements[0].amount, 100000);
+  assert.match(ctx.data.movements[0].desc, /Liquidación total/);
+});
