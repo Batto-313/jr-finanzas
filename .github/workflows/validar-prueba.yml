@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
     paths:
+      - "index.html"
+      - "tests/produccion.test.cjs"
       - "prueba/**"
       - "tests/**"
       - "manifest.webmanifest"
@@ -32,10 +34,16 @@ jobs:
           });
           if (!html.includes('jr_finanzas_prueba_aislada_v1')) throw new Error('La prueba debe conservar su almacenamiento aislado');
           if (html.includes('const KEY="balance_personal_v1"')) throw new Error('La prueba no debe utilizar la clave de datos reales');
-          console.log(`Sintaxis correcta: ${scripts.length} bloque(s); almacenamiento de prueba aislado.`);
+          const production = fs.readFileSync('index.html', 'utf8');
+          const prodScripts = [...production.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+          if (!prodScripts.length) throw new Error('No se encontraron scripts en index.html');
+          prodScripts.forEach((match, i) => { const file = `/tmp/jr-finanzas-prod-${i}.js`; fs.writeFileSync(file, match[1]); cp.execFileSync('node', ['--check', file], {stdio:'inherit'}); });
+          if (!production.includes('const KEY=\"balance_personal_v1\"')) throw new Error('La aplicación principal debe conservar su clave real');
+          if (production.includes('jr_finanzas_prueba_aislada_v1')) throw new Error('La aplicación principal no debe usar clave de prueba');
+          console.log(`Sintaxis correcta: prueba (${scripts.length}) y producción (${prodScripts.length}) con claves separadas.`);
           NODE
       - name: Ejecutar pruebas de lógica financiera
-        run: node --test tests/prueba.test.cjs
+        run: node --test tests/prueba.test.cjs tests/produccion.test.cjs
       - name: Validar service worker, manifiesto e iconos
         run: |
           node --check sw.js
